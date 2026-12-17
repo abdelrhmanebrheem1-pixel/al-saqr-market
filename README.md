@@ -20,13 +20,17 @@ npm test
 ```
 الاختبارات تستخدم SQLite محلياً لمحاكاة واجهة D1؛ لا تثبت نشر Cloudflare أو سلوكه الإنتاجي.
 
-## إعداد Cloudflare (بعد إنشاء قاعدة D1)
-1. من مجلد `backend` أنشئ قاعدة: `npx wrangler d1 create al-saqr-market-db`.
-2. انسخ `database_id` الناتج إلى `backend/wrangler.toml` بدلاً من `REPLACE_WITH_D1_DATABASE_ID`.
-3. نفّذ `npx wrangler d1 migrations apply al-saqr-market-db --remote`.
-4. أضف الأسرار: `npx wrangler secret put JWT_SECRET` و`npx wrangler secret put SETUP_KEY`.
-5. انشر: `npx wrangler deploy`.
-6. افتح رابط Worker لإنشاء حساب المدير باستخدام SETUP_KEY.
+## إعداد Cloudflare
+قاعدة D1 باسم `al-saqr-market-db` تم إنشاؤها وربطها بالفعل في `backend/wrangler.toml`:
+`a26323c9-54ab-4dfb-990d-62cfe6358b9a`
+**لا تنشئ قاعدة جديدة ولا تغيّر هذا المعرّف.** تم تجهيز جداول قاعدة البيانات والبيانات الأساسية، وتسجيل ملفّي الترحيل في جدول `d1_migrations`.
+
+بعد تجهيز أسرار Cloudflare:
+1. من مجلد `backend` نفّذ `npm install`.
+2. أضف الأسرار: `npx wrangler secret put JWT_SECRET` و`npx wrangler secret put SETUP_KEY`.
+3. راجع الترحيلات أولاً باستخدام `npx wrangler d1 migrations list al-saqr-market-db --remote`؛ يجب ألا يعرض ترحيلات معلّقة.
+4. انشر الـ Worker باستخدام `npx wrangler deploy`.
+5. افتح رابط Worker لإنشاء حساب المدير مرة واحدة باستخدام SETUP_KEY.
 
 ## بناء Android
 افتح مجلد `android/` في Android Studio، أو شغّل:

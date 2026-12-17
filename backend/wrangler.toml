@@ -1,0 +1,14 @@
+name = "al-saqr-market"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "../admin"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "al-saqr-market-db"
+database_id = "a26323c9-54ab-4dfb-990d-62cfe6358b9a"
+migrations_dir = "migrations"

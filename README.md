@@ -1,38 +1,45 @@
 # ماركت الصقر – AL SAQR MARKET
 
-تطبيق تسوق أندرويد (Kotlin + Jetpack Compose) + Backend على Cloudflare Workers + D1 + لوحة إدارة عربية RTL.
-الهوية: كحلي + ذهبي + أوف وايت. الصور تُخزَّن داخل D1 (بدون R2).
+مشروع تطبيق Android (Kotlin + Jetpack Compose) مع Backend على Cloudflare Workers + D1 ولوحة إدارة عربية RTL.
 
-## الهيكل
-- `backend/` الـ API (Worker) + `migrations/` + اختبارات `test/`
-- `admin/` لوحة الإدارة (تُخدم من نفس الـ Worker على `/`)
-- `android/` مشروع أندرويد
-- `.github/workflows/` بناء APK/AAB ونشر الـ Backend
+## هيكل المشروع
+- `android/`: مشروع Android Studio كامل (وحدة التطبيق داخل `android/app`).
+- `backend/`: Worker API وD1 migrations والاختبارات.
+- `admin/`: لوحة الإدارة الثابتة التي يقدمها Worker.
 
-## 1) نشر الـ Backend
+## متطلبات البناء
+- Android: JDK 17 وGradle 8.9 (يُدار عبر GitHub Actions).
+- Backend: Node.js 22 أو أحدث وnpm.
+- Cloudflare: حساب Cloudflare وD1 database وWorkers API token للنشر.
+
+## اختبار Backend محلياً
 ```bash
-cd backend && npm install
-npx wrangler login
-npx wrangler d1 create al-saqr-market-db      # انسخ database_id داخل wrangler.toml
-npx wrangler d1 migrations apply al-saqr-market-db --remote
-npx wrangler secret put JWT_SECRET            # سلسلة عشوائية طويلة
-npx wrangler secret put SETUP_KEY             # مفتاح لمرة واحدة لإنشاء المدير
-npx wrangler deploy
+cd backend
+npm install
+npm test
 ```
-افتح رابط الـ Worker ← تظهر شاشة «إنشاء حساب المدير» (تطلب SETUP_KEY). بعدها: أضف المنتجات، ارفع الشعار وصورة الصفحة الرئيسية، واضبط رقم واتساب ورسوم التوصيل من «إعدادات المتجر».
+الاختبارات تستخدم SQLite محلياً لمحاكاة واجهة D1؛ لا تثبت نشر Cloudflare أو سلوكه الإنتاجي.
 
-تشغيل محلي: انسخ `.dev.vars.example` إلى `.dev.vars` ثم `npm run migrate:local && npm run dev`.
-اختبار: `npm test` (19 اختباراً للـ API).
+## إعداد Cloudflare (بعد إنشاء قاعدة D1)
+1. من مجلد `backend` أنشئ قاعدة: `npx wrangler d1 create al-saqr-market-db`.
+2. انسخ `database_id` الناتج إلى `backend/wrangler.toml` بدلاً من `REPLACE_WITH_D1_DATABASE_ID`.
+3. نفّذ `npx wrangler d1 migrations apply al-saqr-market-db --remote`.
+4. أضف الأسرار: `npx wrangler secret put JWT_SECRET` و`npx wrangler secret put SETUP_KEY`.
+5. انشر: `npx wrangler deploy`.
+6. افتح رابط Worker لإنشاء حساب المدير باستخدام SETUP_KEY.
 
-## 2) بناء التطبيق
-اضبط رابط الـ Worker في `android/gradle.properties` (`API_BASE_URL`) أو كسر GitHub `API_BASE_URL`.
-- محلياً: افتح `android/` في Android Studio، أو `gradle assembleDebug` (Gradle 8.9 + JDK 17).
-- GitHub Actions: شغّل workflow «Build Android» وحمّل APK/AAB من Artifacts.
-- للتوقيع: أضف أسرار `KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD`.
-> لم يُرفق `gradle-wrapper.jar` (لا يمكن توليده بدون إنترنت). نفّذ `gradle wrapper` مرة واحدة إن أردت `./gradlew`.
+## بناء Android
+افتح مجلد `android/` في Android Studio، أو شغّل:
+```bash
+cd android
+gradle assembleDebug
+```
+في GitHub Actions شغّل workflow المسمى **Android Build**. أضف GitHub Actions secret باسم `API_BASE_URL` يحتوي رابط Worker بعد نشره. ينتج workflow ملف APK debug وAAB release غير موقّع.
+
+لإنتاج AAB موقّع للنشر على Google Play، أضف أسرار التوقيع التالية: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`، ثم أضف خطوة فك keystore وتوقيع release قبل الاعتماد على الملف للنشر.
+
+## الصور
+لا يستخدم المشروع R2. الصور تحفظ في D1 وفق التنفيذ الحالي؛ انتبه إلى حدود حجم D1 والطلبات قبل استخدام صور كثيرة أو كبيرة. يمكن لاحقاً نقل الصور إلى Cloudflare Images عند إعداد الخدمة.
 
 ## الأمان
-الأسعار والمجاميع والخصومات تُحسب في السيرفر فقط. المخزون يُخصم داخل transaction مع `CHECK(stock>=0)` فيفشل أي طلب يتجاوزه. كلمات المرور PBKDF2، الجلسات JWT، حدّ محاولات الدخول، ولا أسرار في الكود.
-
-## ما لم يُختبر (صراحةً)
-راجع تقرير التسليم: لم يُبنَ تطبيق الأندرويد ولم يُشغَّل على جهاز، ولم تُجرَّب لوحة الإدارة في متصفح، ولم يُنشر شيء على Cloudflare.
+لا تضع كلمات مرور أو مفاتيح API داخل المستودع. عيّن `JWT_SECRET` و`SETUP_KEY` كـ Worker secrets. لا تعتبر الاختبارات المحلية بديلاً عن اختبار الإنتاج.

@@ -1,0 +1,19 @@
+name = "al-saqr-market"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# لوحة الإدارة تُخدم كملفات ثابتة من مجلد admin على نفس النطاق (/)
+[assets]
+directory = "../admin"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "al-saqr-market-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # ناتج: npx wrangler d1 create al-saqr-market-db
+migrations_dir = "migrations"
+
+# الأسرار (لا تُكتب هنا): JWT_SECRET و SETUP_KEY
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put SETUP_KEY

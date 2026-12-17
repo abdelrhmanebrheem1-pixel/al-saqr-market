@@ -21,9 +21,9 @@ await t('setup يرفض مفتاحاً خاطئاً', async () => {
   assert.equal((await call('POST', '/api/setup', { setup_key: 'bad', phone: '01000000001', password: 'password1' })).status, 403);
 });
 await t('إنشاء المدير ثم منع الإنشاء مرة ثانية + تسجيل الدخول', async () => {
-  assert.equal((await call('POST', '/api/setup', { setup_key: 'setup-key-123', name: 'مدير', phone: '01000000001', password: 'password1' })).status, 201);
-  assert.equal((await call('POST', '/api/setup', { setup_key: 'setup-key-123', phone: '01000000002', password: 'password1' })).status, 403);
-  const r = await call('POST', '/api/auth/login', { phone: '01000000001', password: 'password1' });
+  assert.equal((await call('POST', '/api/setup', { setup_key: 'setup-key-123', username: 'manager', password: 'StrongPass123!' })).status, 201);
+  assert.equal((await call('POST', '/api/setup', { setup_key: 'setup-key-123', username: 'manager2', password: 'StrongPass123!' })).status, 403);
+  const r = await call('POST', '/api/auth/login', { username: 'manager', password: 'StrongPass123!' });
   assert.equal(r.status, 200); admin = r.body.token; assert.equal(r.body.user.role, 'admin');
 });
 await t('تسجيل عميل وتسجيل دخول وكلمة مرور خاطئة', async () => {

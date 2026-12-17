@@ -1,2 +1,0 @@
-JWT_SECRET=replace-with-a-long-random-secret
-SETUP_KEY=replace-with-a-one-time-admin-setup-key

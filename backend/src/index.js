@@ -56,15 +56,18 @@ async function register(request, env) {
 
 async function login(request, env) {
   const b = await readJson(request);
-  const phone = normPhone(b.phone), password = String(b.password || '');
+  const username = str(b.username, 40).toLowerCase();
+  const adminLogin = !!username;
+  const phone = adminLogin ? `admin:${username}` : normPhone(b.phone);
+  const password = String(b.password || '');
   const ip = request.headers.get('cf-connecting-ip') || 'local';
-  const key = `${phone}|${ip}`;
+  const key = `${adminLogin ? phone : phone}|${ip}`;
   await checkRate(env, key);
   const u = await one(env, 'SELECT * FROM users WHERE phone = ?', phone);
-  const ok = u && u.active && safeEqual(await hashPassword(password, u.salt), u.password_hash);
+  const ok = u && u.active && (!adminLogin || u.role === 'admin') && safeEqual(await hashPassword(password, u.salt), u.password_hash);
   if (!ok) {
     await env.DB.prepare('INSERT INTO login_attempts (key, ts) VALUES (?,?)').bind(key, Date.now()).run();
-    throw new HttpError(401, 'رقم الهاتف أو كلمة المرور غير صحيحة');
+    throw new HttpError(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
   }
   await env.DB.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run();
   return json({ token: await signToken({ sub: u.id }, env.JWT_SECRET), user: userOut(u) });
@@ -79,14 +82,12 @@ async function setupAdmin(request, env) {
   const b = await readJson(request);
   if ((await one(env, "SELECT COUNT(*) c FROM users WHERE role = 'admin'")).c > 0) throw new HttpError(403, 'تم إنشاء المدير بالفعل');
   if (!env.SETUP_KEY || !safeEqual(String(b.setup_key || ''), env.SETUP_KEY)) throw new HttpError(403, 'مفتاح الإعداد غير صحيح');
-  const name = str(b.name, 80) || 'المدير', phone = normPhone(b.phone), password = String(b.password || '');
-  if (!validPhone(phone)) throw new HttpError(400, 'رقم الهاتف غير صحيح');
-  if (password.length < 8) throw new HttpError(400, 'كلمة مرور المدير يجب ألا تقل عن 8 أحرف');
+  const username = str(b.username, 40).toLowerCase(), phone = `admin:${username}`, password = String(b.password || '');
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) throw new HttpError(400, 'اسم المستخدم يجب أن يكون من 3 إلى 32 حرفاً إنجليزياً أو رقماً');
+  if (password.length < 10 || password.length > 100) throw new HttpError(400, 'كلمة المرور يجب ألا تقل عن 10 أحرف');
   const salt = randomHex(16);
   const hash = await hashPassword(password, salt);
-  const ex = await one(env, 'SELECT id FROM users WHERE phone = ?', phone);
-  if (ex) await env.DB.prepare("UPDATE users SET role='admin', password_hash=?, salt=?, name=? WHERE id=?").bind(hash, salt, name, ex.id).run();
-  else await env.DB.prepare("INSERT INTO users (name, phone, password_hash, salt, role) VALUES (?,?,?,?, 'admin')").bind(name, phone, hash, salt).run();
+  await env.DB.prepare("INSERT INTO users (name, phone, password_hash, salt, role) VALUES ('مدير النظام', ?, ?, ?, 'admin')").bind(phone, hash, salt).run();
   return json({ ok: true }, 201);
 }
 

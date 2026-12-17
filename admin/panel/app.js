@@ -75,14 +75,15 @@ async function boot() {
 }
 function renderLogin(setup) {
   $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">ماركت الصقر – AL SAQR MARKET</p>
-  ${setup ? '<label>الاسم</label><input name="name" value="المدير"><label>مفتاح الإعداد (SETUP_KEY)</label><input name="setup_key" type="password" required>' : ''}
-  <label>رقم الهاتف</label><input name="phone" inputmode="tel" required><label>كلمة المرور</label><input name="password" type="password" required minlength="${setup ? 8 : 1}">
-  <p class="err" id="le"></p><button class="btn gold" style="width:100%;margin-top:8px">${setup ? 'إنشاء الحساب' : 'دخول'}</button></form></div>`;
+  ${setup ? '<label>مفتاح الإعداد (SETUP_KEY)</label><input name="setup_key" type="password" autocomplete="off" required>' : ''}
+  <label>اسم المستخدم</label><input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
+  <label>كلمة المرور</label><input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required minlength="${setup ? 10 : 1}">
+  <p class="err" id="le"></p><button class="btn gold" style="width:100%;margin-top:8px">${setup ? 'إنشاء حساب المدير' : 'دخول'}</button></form></div>`;
   $('#lf').onsubmit = async (e) => {
     e.preventDefault(); const d = formData(e.target); $('#le').textContent = '';
     try {
       if (setup) await api('/setup', { method: 'POST', body: d });
-      const r = await api('/auth/login', { method: 'POST', body: { phone: d.phone, password: d.password } });
+      const r = await api('/auth/login', { method: 'POST', body: { username: d.username, password: d.password } });
       if (r.user.role !== 'admin') throw new Error('هذا الحساب ليس مديراً');
       S.token = r.token; sessionStorage.setItem('sqr_t', r.token); boot();
     } catch (er) { $('#le').textContent = er.message; }

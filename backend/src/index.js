@@ -124,7 +124,7 @@ const likeEsc = (s) => s.replace(/[\\%_]/g, (c) => '\\' + c);
 async function listProducts(env, url, admin = false) {
   const q = url.searchParams, where = [], args = [];
   if (!admin) where.push('p.active = 1', 'c.active = 1');
-  const sales = str(q.get('sales'), 20); if (['retail','wholesale'].includes(sales)) { where.push('p.sales_type = ?'); args.push(sales); }
+  if (!admin) where.push("p.sales_type = 'wholesale'");
   const cat = int(q.get('category'), 0); if (cat) { where.push('p.category_id = ?'); args.push(cat); }
   const s = str(q.get('q'), 60); if (s) { where.push("(p.name LIKE ? ESCAPE '\\' OR p.description LIKE ? ESCAPE '\\')"); args.push(`%${likeEsc(s)}%`, `%${likeEsc(s)}%`); }
   if (q.get('offers') === '1') { where.push("p.discount_percent > 0 AND (p.offer_ends_at IS NULL OR p.offer_ends_at > datetime('now'))"); }
@@ -328,7 +328,7 @@ async function parseProduct(env, b) {
   const category_id = int(b.category_id);
   if (!(await one(env, 'SELECT id FROM categories WHERE id = ?', category_id))) throw new HttpError(400, 'القسم غير صحيح');
   const base_unit = BASE_UNITS.includes(b.base_unit) ? b.base_unit : 'piece';
-  const sales_type = b.sales_type === 'wholesale' ? 'wholesale' : 'retail';
+  const sales_type = 'wholesale';
   const stock = Number(b.stock);
   if (!Number.isFinite(stock) || stock < 0) throw new HttpError(400, 'المخزون غير صحيح');
   const discount = int(b.discount_percent, 0);

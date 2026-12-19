@@ -1,0 +1,32 @@
+name: Deploy Al Saqr Market to Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "admin/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker, static storefront, and secrets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: c83f3e09d757e8c779064968d21e4c92
+          workingDirectory: backend
+          wranglerVersion: "3.99.0"
+          command: deploy
+          secrets: |
+            JWT_SECRET
+            SETUP_KEY
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SETUP_KEY: ${{ secrets.SETUP_KEY }}

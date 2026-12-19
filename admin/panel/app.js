@@ -1,5 +1,5 @@
 'use strict';
-// لوحة تحكم ماركت الصقر – JavaScript خالص بدون مكتبات خارجية
+// لوحة تحكم هايبر أولاد يوسف – JavaScript خالص بدون مكتبات خارجية
 const S = { token: sessionStorage.getItem('sqr_t'), view: 'dashboard', cfg: null, cats: [] };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,12 +69,12 @@ async function boot() {
   }
   try { const me = await api('/me'); if (me.user.role !== 'admin') { toast('هذا الحساب ليس مديراً', true); return logout(); } } catch { return renderLogin(false); }
   S.cfg = await api('/admin/settings'); S.cats = (await api('/admin/categories')).items;
-  $('#app').innerHTML = `<div class="layout"><aside class="side" id="side"><div class="brand"><div class="logo">${S.cfg.logo_url ? `<img src="${esc(S.cfg.logo_url)}" alt="">` : 'ص'}</div><div><b>${esc(S.cfg.store_name)}</b><small>AL SAQR MARKET</small></div></div>
+  $('#app').innerHTML = `<div class="layout"><aside class="side" id="side"><div class="brand"><div class="logo">${S.cfg.logo_url ? `<img src="${esc(S.cfg.logo_url)}" alt="">` : 'ص'}</div><div><b>${esc(S.cfg.store_name)}</b><small>HYPER AWLAD YOUSSEF</small></div></div>
   <nav class="nav">${NAV.map(([k, i, t]) => `<a data-act="nav" data-v="${k}" class="${k === S.view ? 'on' : ''}">${i} ${t}</a>`).join('')}<a data-act="logout">🚪 تسجيل الخروج</a></nav></aside><main class="main" id="main"></main></div>`;
   go(S.view);
 }
 function renderLogin(setup) {
-  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">ماركت الصقر – AL SAQR MARKET</p>
+  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">هايبر أولاد يوسف – HYPER AWLAD YOUSSEF</p>
   ${setup ? '<label>مفتاح الإعداد (SETUP_KEY)</label><input name="setup_key" type="password" autocomplete="off" required>' : ''}
   <label>اسم المستخدم</label><input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
   <label>كلمة المرور</label><input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required minlength="${setup ? 10 : 1}">
@@ -127,9 +127,9 @@ const unitRow = (u = {}) => `<tr class="urow" data-id="${u.id || ''}"><td><input
 <td><input class="u-factor" type="number" step="any" min="0" value="${u.factor ?? 1}"></td><td><input class="u-price" type="number" step="0.01" min="0" value="${u.base_price ?? ''}"></td>
 <td><input class="u-step" type="number" step="any" min="0" value="${u.step ?? 1}"></td><td><input class="u-min" type="number" step="any" min="0" value="${u.min_qty ?? 1}"></td><td><button type="button" class="btn sm red" data-act="rmunit">✕</button></td></tr>`;
 async function productForm(id) {
-  const p = id ? (await api('/admin/products/' + id)).product : { active: true, base_unit: 'piece', stock: 0, low_stock_alert: 5, raw_discount: 0, units: [{ label: 'قطعة', kind: 'piece', factor: 1, step: 1, min_qty: 1 }] };
+  const p = id ? (await api('/admin/products/' + id)).product : { active: true, base_unit: 'piece', sales_type: 'retail', stock: 0, low_stock_alert: 5, raw_discount: 0, units: [{ label: 'قطعة', kind: 'piece', factor: 1, step: 1, min_qty: 1 }] };
   const m = modal(`<h2>${id ? 'تعديل منتج' : 'إضافة منتج'}</h2><form id="pf"><div class="row"><div><label>اسم المنتج</label><input name="name" required value="${esc(p.name)}"></div>
-  <div><label>القسم</label><select name="category_id">${S.cats.map((c) => `<option value="${c.id}" ${p.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+  <div><label>القسم</label><select name="category_id">${S.cats.map((c) => `<option value="${c.id}" ${p.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><div><label>نوع البيع</label><select name="sales_type"><option value="retail" ${p.sales_type !== 'wholesale' ? 'selected' : ''}>قطاعي</option><option value="wholesale" ${p.sales_type === 'wholesale' ? 'selected' : ''}>جملة</option></select></div></div>
   <label>الوصف</label><textarea name="description" rows="2">${esc(p.description)}</textarea>
   <label>صورة المنتج</label>${imgField('image_id', p.image_id, p.image_url)}
   <div class="row"><div><label>وحدة المخزون الأساسية</label><select name="base_unit">${Object.entries(BASE).map(([k, v]) => `<option value="${k}" ${p.base_unit === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>

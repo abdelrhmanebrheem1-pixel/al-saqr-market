@@ -367,7 +367,7 @@ async function saveProduct(request, env, id) {
     });
     await env.DB.batch(stmts);
   } else {
-    const r = await env.DB.prepare('INSERT INTO products (category_id, name, description, image_id, base_unit, sales_type, stock, low_stock_alert, discount_percent, offer_ends_at, active) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(p.category_id, p.name, p.description, p.image_id, p.base_unit, p.stock, p.low, p.discount, p.ends, p.active).run();
+    const r = await env.DB.prepare('INSERT INTO products (category_id, name, description, image_id, base_unit, sales_type, stock, low_stock_alert, discount_percent, offer_ends_at, active) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(p.category_id, p.name, p.description, p.image_id, p.base_unit, p.sales_type, p.stock, p.low, p.discount, p.ends, p.active).run();
     id = r.meta.last_row_id;
     await env.DB.batch(p.units.map((u, i) => env.DB.prepare('INSERT INTO product_units (product_id, label, kind, factor, price_cents, step, min_qty, sort_order) VALUES (?,?,?,?,?,?,?,?)').bind(id, u.label, u.kind, u.factor, u.price_cents, u.step, u.min_qty, i)));
   }

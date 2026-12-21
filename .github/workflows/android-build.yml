@@ -17,17 +17,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build APK and AAB
+      - name: Prepare release signing
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing KEYSTORE_BASE64 secret" && exit 1)
+          mkdir -p "$RUNNER_TEMP/signing"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/upload.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/signing/upload.jks" >> "$GITHUB_ENV"
+      - name: Build APK and signed AAB
         working-directory: android
         env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          API_BASE_URL: https://al-saqr-market.mafiareal6.workers.dev
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$API_BASE_URL" ]; then API_BASE_URL="https://example.invalid"; fi
-          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" :app:assembleDebug :app:bundleRelease
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=2 :app:assembleDebug :app:bundleRelease
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: al-saqr-market-android
+          name: abu-islam-market-android-release
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab

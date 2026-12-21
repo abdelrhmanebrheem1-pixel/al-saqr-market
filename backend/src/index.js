@@ -1,4 +1,4 @@
-// ماركت الصقر – Cloudflare Worker (REST API) + خدمة لوحة الإدارة كملفات ثابتة
+// ماركت أبو إسلام – Cloudflare Worker (REST API) + خدمة لوحة الإدارة كملفات ثابتة
 import { HttpError, json, hashPassword, randomHex, safeEqual, signToken, verifyToken, normPhone, validPhone, str, toCents, money, int, bool01, readJson } from './lib.js';
 
 const STATUSES = ['new', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];

@@ -6,6 +6,7 @@ const KINDS = ['piece', 'pack', 'carton', 'kg', 'liter'];
 const BASE_UNITS = ['piece', 'kg', 'liter'];
 const SETTING_TEXT = ['store_name', 'store_tagline', 'about', 'hero_title', 'hero_subtitle', 'whatsapp_number', 'phone', 'address', 'delivery_note'];
 const SETTING_IMAGES = ['logo_image_id', 'hero_image_id'];
+const DEFAULT_WHATSAPP_NUMBER = '201000407031';
 const SETTING_MONEY = { delivery_fee: 'delivery_fee_cents', free_delivery_min: 'free_delivery_min_cents', min_order: 'min_order_cents' };
 
 const imgUrl = (id) => (id ? `/api/images/${id}` : null);
@@ -155,7 +156,7 @@ async function publicConfig(env) {
   return json({
     store_name: s.store_name, tagline: s.store_tagline, about: s.about, logo_url: imgUrl(s.logo_image_id),
     hero: { title: s.hero_title, subtitle: s.hero_subtitle, image_url: imgUrl(s.hero_image_id) },
-    whatsapp_number: s.whatsapp_number, phone: s.phone, address: s.address, delivery_note: s.delivery_note,
+    whatsapp_number: s.whatsapp_number || DEFAULT_WHATSAPP_NUMBER, phone: s.phone, address: s.address, delivery_note: s.delivery_note,
     delivery_fee: money(+s.delivery_fee_cents || 0), free_delivery_min: money(+s.free_delivery_min_cents || 0), min_order: money(+s.min_order_cents || 0),
     banners: banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, image_url: imgUrl(b.image_id), category_id: b.category_id })),
   });
@@ -235,7 +236,7 @@ async function createOrder(request, env) {
     }
     const o = await one(env, 'SELECT * FROM orders WHERE order_no = ?', orderNo);
     const items = await all(env, 'SELECT * FROM order_items WHERE order_id = ?', o.id);
-    return json({ order: orderOut(o, items), whatsapp_number: s.whatsapp_number }, 201);
+    return json({ order: orderOut(o, items), whatsapp_number: s.whatsapp_number || DEFAULT_WHATSAPP_NUMBER }, 201);
   }
   throw new HttpError(500, 'تعذر إنشاء رقم طلب فريد');
 }

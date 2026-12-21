@@ -1,5 +1,5 @@
 'use strict';
-// لوحة تحكم هايبر أولاد يوسف – JavaScript خالص بدون مكتبات خارجية
+// لوحة تحكم ماركت أبو إسلام – JavaScript خالص بدون مكتبات خارجية
 const S = { token: sessionStorage.getItem('sqr_t'), view: 'dashboard', cfg: null, cats: [] };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,12 +69,12 @@ async function boot() {
   }
   try { const me = await api('/me'); if (me.user.role !== 'admin') { toast('هذا الحساب ليس مديراً', true); return logout(); } } catch { return renderLogin(false); }
   S.cfg = await api('/admin/settings'); S.cats = (await api('/admin/categories')).items;
-  $('#app').innerHTML = `<div class="layout"><aside class="side" id="side"><div class="brand"><div class="logo">${S.cfg.logo_url ? `<img src="${esc(S.cfg.logo_url)}" alt="">` : 'ص'}</div><div><b>${esc(S.cfg.store_name)}</b><small>HYPER AWLAD YOUSSEF</small></div></div>
+  $('#app').innerHTML = `<div class="layout"><aside class="side" id="side"><div class="brand"><div class="logo">${S.cfg.logo_url ? `<img src="${esc(S.cfg.logo_url)}" alt="">` : 'ص'}</div><div><b>${esc(S.cfg.store_name)}</b><small>ABU ISLAM MARKET</small></div></div>
   <nav class="nav">${NAV.map(([k, i, t]) => `<a data-act="nav" data-v="${k}" class="${k === S.view ? 'on' : ''}">${i} ${t}</a>`).join('')}<a data-act="logout">🚪 تسجيل الخروج</a></nav></aside><main class="main" id="main"></main></div>`;
   go(S.view);
 }
 function renderLogin(setup) {
-  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">هايبر أولاد يوسف – HYPER AWLAD YOUSSEF</p>
+  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">هايبر أولاد يوسف – ABU ISLAM MARKET</p>
   ${setup ? '<label>مفتاح الإعداد (SETUP_KEY)</label><input name="setup_key" type="password" autocomplete="off" required>' : ''}
   <label>اسم المستخدم</label><input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
   <label>كلمة المرور</label><input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required minlength="${setup ? 10 : 1}">

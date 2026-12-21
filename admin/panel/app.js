@@ -74,7 +74,7 @@ async function boot() {
   go(S.view);
 }
 function renderLogin(setup) {
-  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">هايبر أولاد يوسف – ABU ISLAM MARKET</p>
+  $('#app').innerHTML = `<div class="login"><form class="card" id="lf"><h1>${setup ? 'إنشاء حساب المدير' : 'تسجيل دخول الإدارة'}</h1><p class="muted">ماركت أبو إسلام – ABU ISLAM MARKET</p>
   ${setup ? '<label>مفتاح الإعداد (SETUP_KEY)</label><input name="setup_key" type="password" autocomplete="off" required>' : ''}
   <label>اسم المستخدم</label><input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
   <label>كلمة المرور</label><input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required minlength="${setup ? 10 : 1}">

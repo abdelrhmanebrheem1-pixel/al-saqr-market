@@ -32,7 +32,7 @@ jobs:
       - name: Build APK and signed AAB
         working-directory: android
         env:
-          API_BASE_URL: https://al-saqr-market.mafiareal6.workers.dev
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://al-saqr-market.mafiareal6.workers.dev' }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}

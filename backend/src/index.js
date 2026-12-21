@@ -91,7 +91,7 @@ async function setupAdmin(request, env) {
   return json({ ok: true }, 201);
 }
 
-// ---------- المنتجات ----------
+// ---------- المنتجات (بيع عادي للأفراد فقط) ----------
 function offerActive(p) {
   return p.discount_percent > 0 && (!p.offer_ends_at || p.offer_ends_at > new Date().toISOString().slice(0, 19).replace('T', ' '));
 }

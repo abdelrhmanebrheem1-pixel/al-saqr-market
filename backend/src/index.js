@@ -71,7 +71,7 @@ async function login(request, env) {
     throw new HttpError(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
   }
   await env.DB.prepare('DELETE FROM login_attempts WHERE key = ?').bind(key).run();
-  return json({ token: await signToken({ sub: u.id }, env.JWT_SECRET), user: userOut(u) });
+  return json({ token: await signToken({ sub: u.id }, env.JWT_SECRET, u.role === 'admin' ? 60 * 60 * 24 * 365 : 60 * 60 * 24 * 30), user: userOut(u) });
 }
 
 // إنشاء أول مدير: مرة واحدة فقط وبمفتاح SETUP_KEY السري

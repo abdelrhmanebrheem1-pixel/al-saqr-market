@@ -122,10 +122,26 @@ async function vProducts() {
   <td><span class="badge ${p.active ? 'ok' : 'off'}">${p.active ? 'ظاهر' : 'مخفي'}</span></td>
   <td style="white-space:nowrap"><button class="btn sm ghost" data-act="editproduct" data-id="${p.id}">تعديل</button> <button class="btn sm red" data-act="delproduct" data-id="${p.id}">حذف</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا توجد منتجات. ابدأ بإضافة أول منتج.</td></tr>'}</table></div>${pager(r, 'ppage')}`;
 }
-const unitRow = (u = {}) => `<tr class="urow" data-id="${u.id || ''}"><td><input class="u-label" value="${esc(u.label || '')}" placeholder="مثال: كرتونة"></td>
-<td><select class="u-kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}" ${u.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-<td><input class="u-factor" type="number" step="any" min="0" value="${u.factor ?? 1}"></td><td><input class="u-price" type="number" step="0.01" min="0" value="${u.base_price ?? ''}"></td>
-<td><input class="u-step" type="number" step="any" min="0" value="${u.step ?? 1}"></td><td><input class="u-min" type="number" step="any" min="0" value="${u.min_qty ?? 1}"></td><td><button type="button" class="btn sm red" data-act="rmunit">✕</button></td></tr>`;
+const UNIT_PRESETS = [
+  ['قطعة','piece',1,1,1], ['عبوة','pack',1,1,1], ['كرتونة','carton',1,1,1],
+  ['كيلو','kg',1,0.25,0.25], ['لتر','liter',1,0.25,0.25]
+];
+const unitRow = (u = {}) => {
+  const known = UNIT_PRESETS.some(([label]) => label === u.label);
+  const options = UNIT_PRESETS.map(([label, kind, factor, step, min]) =>
+    `<option value="${label}" data-kind="${kind}" data-factor="${factor}" data-step="${step}" data-min="${min}" ${u.label === label ? 'selected' : ''}>${label}</option>`).join('');
+  const custom = !known && u.label ? `<option value="${esc(u.label)}" data-kind="${u.kind || 'piece'}" data-factor="${u.factor ?? 1}" data-step="${u.step ?? 1}" data-min="${u.min_qty ?? 1}" selected>${esc(u.label)}</option>` : '';
+  const weight = u.kind === 'kg' || u.kind === 'liter';
+  return `<div class="urow card" data-id="${u.id || ''}" style="display:grid;grid-template-columns:minmax(130px,1fr) minmax(110px,1fr) auto;gap:10px;align-items:end;margin:8px 0;padding:12px">
+    <div><label>وحدة البيع</label><select class="u-preset">${custom}${options}</select></div>
+    <div><label>السعر لكل ${u.kind === 'liter' ? 'لتر' : 'كيلو/وحدة'} (ج.م)</label><input class="u-price" type="number" step="0.01" min="0" value="${u.base_price ?? ''}" placeholder="اكتب السعر"></div>
+    <button type="button" class="btn sm red" data-act="rmunit" aria-label="حذف الوحدة">حذف</button>
+    <input class="u-kind" type="hidden" value="${u.kind || 'piece'}">
+    <input class="u-factor" type="hidden" value="${u.factor ?? 1}">
+    <input class="u-step" type="hidden" value="${weight ? 0.25 : (u.step ?? 1)}">
+    <input class="u-min" type="hidden" value="${weight ? 0.25 : (u.min_qty ?? 1)}">
+  </div>`;
+};
 async function productForm(id) {
   const p = id ? (await api('/admin/products/' + id)).product : { active: true, base_unit: 'piece', sales_type: 'retail', stock: 0, low_stock_alert: 5, raw_discount: 0, units: [{ label: 'قطعة', kind: 'piece', factor: 1, step: 1, min_qty: 1 }] };
   const m = modal(`<h2>${id ? 'تعديل منتج' : 'إضافة منتج'}</h2><form id="pf"><div class="row"><div><label>اسم المنتج</label><input name="name" required value="${esc(p.name)}"></div>
@@ -136,15 +152,15 @@ async function productForm(id) {
   <div><label>الكمية بالمخزون (بالوحدة الأساسية)</label><input name="stock" type="number" step="any" min="0" value="${p.stock}"></div><div><label>تنبيه عند أقل من</label><input name="low_stock_alert" type="number" step="any" min="0" value="${p.low_stock_alert}"></div></div>
   <div class="row"><div><label>خصم %</label><input name="discount_percent" type="number" min="0" max="90" value="${p.raw_discount || 0}"></div><div><label>ينتهي العرض في (اختياري)</label><input name="offer_ends_at" type="datetime-local" value="${fromUtc(p.offer_ends_at)}"></div>
   <div><label>الحالة</label><select name="active"><option value="1" ${p.active ? 'selected' : ''}>ظاهر في التطبيق</option><option value="0" ${!p.active ? 'selected' : ''}>مخفي</option></select></div></div>
-  <h3>وحدات البيع والأسعار</h3><p class="muted">«المعامل» = عدد الوحدات الأساسية داخل وحدة البيع (كرتونة 12 قطعة → 12). «الخطوة» = أقل زيادة (للوزن 0.25).</p>
-  <div class="tw"><table><tr><th>الاسم</th><th>النوع</th><th>المعامل</th><th>السعر (ج.م)</th><th>الخطوة</th><th>أقل كمية</th><th></th></tr><tbody id="ub">${p.units.map(unitRow).join('')}</tbody></table></div>
+  <h3>وحدات البيع والأسعار</h3><p class="muted">اختار الوحدة واكتب سعر الكيلو أو الوحدة. منتجات الوزن تقبل الربع والنصف والكيلو، والسعر يتحسب تلقائيًا حسب الوزن.</p>
+  <div id="ub">${p.units.map(unitRow).join('')}</div>
   <button type="button" class="btn ghost sm" data-act="addunit" style="margin-top:8px">+ إضافة وحدة بيع</button>
   <div style="margin-top:16px;display:flex;gap:8px"><button class="btn gold">حفظ</button><button type="button" class="btn ghost" data-act="closemodal">إلغاء</button></div></form>`);
   m.querySelector('#pf').onsubmit = guard(async (e) => {
     e.preventDefault(); const d = formData(e.target); const b = e.submitter; b.disabled = true;
     try {
       d.offer_ends_at = toUtc(d.offer_ends_at);
-      d.units = [...m.querySelectorAll('.urow')].map((r) => ({ id: +r.dataset.id || 0, label: r.querySelector('.u-label').value, kind: r.querySelector('.u-kind').value, factor: r.querySelector('.u-factor').value, price: r.querySelector('.u-price').value, step: r.querySelector('.u-step').value, min_qty: r.querySelector('.u-min').value }));
+      d.units = [...m.querySelectorAll('.urow')].map((r) => { const opt = r.querySelector('.u-preset').selectedOptions[0]; return { id: +r.dataset.id || 0, label: opt.value, kind: r.querySelector('.u-kind').value, factor: r.querySelector('.u-factor').value, price: r.querySelector('.u-price').value, step: r.querySelector('.u-step').value, min_qty: r.querySelector('.u-min').value }; });
       if (d.units.some((u) => u.price === '')) throw new Error('أدخل سعراً لكل وحدة بيع');
       await api('/admin/products' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: d });
       closeModal(); toast('تم حفظ المنتج'); vProducts();
@@ -250,7 +266,7 @@ const ACT = {
   newproduct: () => productForm(0), editproduct: (t) => productForm(+t.dataset.id),
   delproduct: async (t) => { if (!confirm('حذف هذا المنتج؟ (المنتجات التي لها طلبات سابقة تُخفى بدل الحذف)')) return; const r = await api('/admin/products/' + t.dataset.id, { method: 'DELETE' }); toast(r.archived ? 'للمنتج طلبات سابقة فتم إخفاؤه' : 'تم الحذف'); vProducts(); },
   psearch: () => { PQ.q = $('#pq').value; PQ.category = $('#pc').value; PQ.page = 1; vProducts(); }, ppage: (t) => { PQ.page = +t.dataset.p; vProducts(); },
-  addunit: () => $('#ub').insertAdjacentHTML('beforeend', unitRow()), rmunit: (t) => { if (document.querySelectorAll('.urow').length > 1) t.closest('tr').remove(); },
+  addunit: () => $('#ub').insertAdjacentHTML('beforeend', unitRow()), rmunit: (t) => { if (document.querySelectorAll('.urow').length > 1) t.closest('.urow').remove(); },
   newcat: () => catForm(0), editcat: (t) => catForm(+t.dataset.id),
   delcat: async (t) => { if (confirm('حذف القسم؟')) { await api('/admin/categories/' + t.dataset.id, { method: 'DELETE' }); toast('تم الحذف'); vCategories(); } },
   saveoffer: async (t) => {
@@ -267,6 +283,14 @@ const ACT = {
   delbanner: async (t) => { if (confirm('حذف البانر؟')) { await api('/admin/banners/' + t.dataset.id, { method: 'DELETE' }); vBanners(); } },
   rgo: () => { RQ.from = $('#rf').value; RQ.to = $('#rt').value; vReports(); },
 };
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('.u-preset')) return;
+  const row = e.target.closest('.urow'), opt = e.target.selectedOptions[0];
+  row.querySelector('.u-kind').value = opt.dataset.kind || 'piece';
+  row.querySelector('.u-factor').value = opt.dataset.factor || 1;
+  row.querySelector('.u-step').value = opt.dataset.step || 1;
+  row.querySelector('.u-min').value = opt.dataset.min || 1;
+});
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-act]'); if (t && ACT[t.dataset.act]) guard(ACT[t.dataset.act])(t); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#pq,#oq,#cq')) { e.preventDefault(); ({ pq: 'psearch', oq: 'osearch', cq: 'csearch' })[e.target.id] && ACT[{ pq: 'psearch', oq: 'osearch', cq: 'csearch' }[e.target.id]](); } });
 boot();

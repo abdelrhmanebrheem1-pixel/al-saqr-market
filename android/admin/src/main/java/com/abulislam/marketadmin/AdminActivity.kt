@@ -19,7 +19,6 @@ import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.ValueCallback
-import android.webkit.JavascriptResult
 import android.webkit.JsResult
 import android.webkit.WebChromeClient.FileChooserParams
 

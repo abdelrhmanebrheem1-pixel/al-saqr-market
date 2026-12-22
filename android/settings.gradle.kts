@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AlSaqrMarket"
-include(":app")
+include(":app", ":admin")

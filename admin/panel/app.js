@@ -1,6 +1,6 @@
 'use strict';
 // لوحة تحكم ماركت أبو إسلام – JavaScript خالص بدون مكتبات خارجية
-const S = { token: sessionStorage.getItem('sqr_t'), view: 'dashboard', cfg: null, cats: [] };
+const S = { token: localStorage.getItem('sqr_t'), view: 'dashboard', cfg: null, cats: [] };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toUtc = (l) => (l ? new Date(l).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -25,7 +25,7 @@ async function api(path, { method = 'GET', body, raw } = {}) {
   return data;
 }
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
-function logout() { sessionStorage.removeItem('sqr_t'); S.token = null; boot(); }
+function logout() { localStorage.removeItem('sqr_t'); S.token = null; boot(); }
 
 // ---------- الصور ----------
 async function resizeImage(file, max = 1000, png = false) {
@@ -85,7 +85,7 @@ function renderLogin(setup) {
       if (setup) await api('/setup', { method: 'POST', body: d });
       const r = await api('/auth/login', { method: 'POST', body: { username: d.username, password: d.password } });
       if (r.user.role !== 'admin') throw new Error('هذا الحساب ليس مديراً');
-      S.token = r.token; sessionStorage.setItem('sqr_t', r.token); boot();
+      S.token = r.token; localStorage.setItem('sqr_t', r.token); boot();
     } catch (er) { $('#le').textContent = er.message; }
   };
 }

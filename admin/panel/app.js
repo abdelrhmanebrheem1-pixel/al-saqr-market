@@ -246,21 +246,32 @@ async function vReports() {
 
 // ---------- الإعدادات ----------
 async function vSettings() {
-  const s = S.cfg = await api('/admin/settings');
-  const f = (n, l, t = 'text') => `<div><label>${l}</label><input name="${n}" type="${t}" ${t === 'number' ? 'step="0.01" min="0"' : ''} value="${esc(s[n])}"></div>`;
+  const [s, zr] = await Promise.all([api('/admin/settings'), api('/admin/delivery-zones')]);
+  S.cfg = s; S.zones = zr.items || [];
+  const f = (n, l, t = 'text') => `<div><label>${l}</label><input name="${n}" type="${t}" ${t === 'number' ? 'step="0.01" min="0"' : ''} value="${esc(n === 'min_order' ? 300 : s[n])}"></div>`;
+  const zoneRow = (z = {}) => `<div class="zone-row row" data-id="${esc(z.id || '')}" style="align-items:end;padding:10px;border:1px solid #ddd;border-radius:10px;margin:8px 0"><div style="flex:2"><label>اسم المنطقة</label><input class="zone-name" value="${esc(z.name || '')}" placeholder="مثال: وسط البلد"></div><div style="flex:1"><label>سعر التوصيل (ج.م)</label><input class="zone-fee" type="number" min="0" step="0.01" value="${esc(z.fee ?? 0)}"></div><div style="flex:1"><label>الحالة</label><select class="zone-active"><option value="1" ${z.active !== false ? 'selected' : ''}>مفعلة</option><option value="0" ${z.active === false ? 'selected' : ''}>متوقفة</option></select></div><button type="button" class="btn sm red" data-act="removezone">حذف</button></div>`;
   $('#view').innerHTML = `<form id="sf" class="card"><h3>بيانات المتجر</h3><div class="row">${f('store_name', 'اسم المتجر')}${f('store_tagline', 'الشعار النصي')}</div><label>نبذة</label><textarea name="about" rows="2">${esc(s.about)}</textarea>
   <div class="row"><div><label>شعار المتجر</label>${imgField('logo_image_id', s.logo_image_id, s.logo_url, 'الشعار', true, 512)}</div><div><label>صورة الصفحة الرئيسية (Hero)</label>${imgField('hero_image_id', s.hero_image_id, s.hero_image_url, 'الصورة', false, 1400)}</div></div>
   <div class="row">${f('hero_title', 'عنوان الصفحة الرئيسية')}${f('hero_subtitle', 'نص فرعي')}</div>
   <h3>التواصل</h3><div class="row">${f('whatsapp_number', 'رقم واتساب لاستقبال الطلبات (مثال 01012345678)')}${f('phone', 'هاتف المتجر')}</div>${f('address', 'العنوان')}
-  <h3>التوصيل</h3><div class="row">${f('delivery_fee', 'رسوم التوصيل (ج.م)', 'number')}${f('free_delivery_min', 'توصيل مجاني فوق (0 = معطل)', 'number')}${f('min_order', 'الحد الأدنى للطلب', 'number')}</div>${f('delivery_note', 'ملاحظة التوصيل')}
-  <button class="btn gold" style="margin-top:16px">حفظ الإعدادات</button></form>`;
-  $('#sf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/admin/settings', { method: 'PUT', body: formData(e.target) }); toast('تم حفظ الإعدادات'); boot(); });
+  <h3>التوصيل</h3><p class="muted">الحد الأدنى للطلب ثابت: ٣٠٠ جنيه قبل التوصيل.</p>${f('delivery_note', 'ملاحظة التوصيل')}
+  <h3>مناطق التوصيل وأسعارها</h3><p class="muted">أضف المناطق التي تظهر للعميل. سعر المنطقة يُضاف تلقائياً لإجمالي الطلب.</p><div id="zoneRows">${S.zones.map(zoneRow).join('')}</div><button type="button" class="btn ghost" data-act="addzone">+ إضافة منطقة</button>
+  <button class="btn gold" style="margin-top:16px">حفظ الإعدادات ومناطق التوصيل</button></form>`;
+  $('#sf').onsubmit = guard(async (e) => {
+    e.preventDefault();
+    const zones = [...document.querySelectorAll('.zone-row')].map((row) => ({ id: row.dataset.id, name: row.querySelector('.zone-name').value.trim(), fee: row.querySelector('.zone-fee').value, active: row.querySelector('.zone-active').value === '1' }));
+    if (zones.some((z) => !z.name)) throw new Error('اكتب اسم كل منطقة أو احذف الصف الفارغ');
+    await Promise.all([api('/admin/settings', { method: 'PUT', body: formData(e.target) }), api('/admin/delivery-zones', { method: 'PUT', body: { zones } })]);
+    toast('تم حفظ الإعدادات ومناطق التوصيل'); boot();
+  });
 }
 const VIEWS = { dashboard: vDashboard, products: vProducts, categories: vCategories, offers: vOffers, orders: vOrders, customers: vCustomers, banners: vBanners, reports: vReports, settings: vSettings };
 
 // ---------- الأحداث ----------
 const ACT = {
   nav: (t) => go(t.dataset.v), logout, menu: () => $('#side').classList.toggle('open'), closemodal: closeModal, print: () => window.print(),
+  addzone: () => $('#zoneRows').insertAdjacentHTML('beforeend', '<div class="zone-row row" data-id="" style="align-items:end;padding:10px;border:1px solid #ddd;border-radius:10px;margin:8px 0"><div style="flex:2"><label>اسم المنطقة</label><input class="zone-name" placeholder="مثال: وسط البلد"></div><div style="flex:1"><label>سعر التوصيل (ج.م)</label><input class="zone-fee" type="number" min="0" step="0.01" value="0"></div><div style="flex:1"><label>الحالة</label><select class="zone-active"><option value="1">مفعلة</option><option value="0">متوقفة</option></select></div><button type="button" class="btn sm red" data-act="removezone">حذف</button></div>'),
+  removezone: (t) => t.closest('.zone-row').remove(),
   pick: (t) => t.closest('.imgbox').querySelector('input[type=file]').click(),
   clearimg: (t) => { const b = t.closest('.imgbox'); b.querySelector('input[type=hidden]').value = ''; b.querySelector('img').outerHTML = '<div class="ph">لا توجد صورة</div>'; t.remove(); },
   newproduct: () => productForm(0), editproduct: (t) => productForm(+t.dataset.id),

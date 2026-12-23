@@ -179,9 +179,26 @@ const orderOut = (o, items = null, history = null) => ({
 });
 
 async function createOrder(request, env) {
-  const user = await requireUser(request, env);
   const b = await readJson(request);
   const name = str(b.name, 80), phone = normPhone(b.phone), address = str(b.address, 300), notes = str(b.notes, 300);
+  if (name.length < 2) throw new HttpError(400, 'الاسم مطلوب');
+  if (!validPhone(phone)) throw new HttpError(400, 'رقم الهاتف غير صحيح');
+  let user = await authUser(request, env);
+  if (!user) {
+    let customer = await one(env, "SELECT id, name, phone, role, active FROM users WHERE phone = ?", phone);
+    if (customer && (!customer.active || customer.role !== 'customer')) throw new HttpError(403, 'تعذر استخدام رقم الهاتف ده للطلب');
+    if (!customer) {
+      const salt = randomHex(16), hash = await hashPassword(randomHex(32), salt);
+      try {
+        const created = await env.DB.prepare("INSERT INTO users (name, phone, password_hash, salt, role) VALUES (?,?,?,?, 'customer')").bind(name, phone, hash, salt).run();
+        customer = { id: created.meta.last_row_id, name, phone, role: 'customer', active: 1 };
+      } catch (e) {
+        customer = await one(env, "SELECT id, name, phone, role, active FROM users WHERE phone = ?", phone);
+        if (!customer || !customer.active || customer.role !== 'customer') throw e;
+      }
+    }
+    user = customer;
+  }
   if (name.length < 2) throw new HttpError(400, 'الاسم مطلوب');
   if (!validPhone(phone)) throw new HttpError(400, 'رقم الهاتف غير صحيح');
   if (address.length < 6) throw new HttpError(400, 'العنوان مطلوب بالتفصيل');
@@ -218,8 +235,7 @@ async function createOrder(request, env) {
     if (p.stock + 1e-9 < q) throw new HttpError(409, `الكمية المتاحة من ${p.pname} غير كافية`);
   }
   const s = await getSettings(env);
-  const minOrder = +s.min_order_cents || 0, feeBase = +s.delivery_fee_cents || 0, freeMin = +s.free_delivery_min_cents || 0;
-  if (subtotal < minOrder) throw new HttpError(400, `الحد الأدنى للطلب ${money(minOrder)} ج.م`);
+  const feeBase = +s.delivery_fee_cents || 0, freeMin = +s.free_delivery_min_cents || 0;
   const fee = freeMin > 0 && subtotal >= freeMin ? 0 : feeBase, total = subtotal + fee;
 
   for (let attempt = 0; attempt < 4; attempt++) {

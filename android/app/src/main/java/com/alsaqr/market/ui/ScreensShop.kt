@@ -106,22 +106,30 @@ fun CartScreen(vm: AppViewModel, onProduct: (Int) -> Unit, onCheckout: () -> Uni
             val blocked = cart.any { !it.available }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(cart, key = { it.unitId }) { l ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Img(l.imageUrl, Modifier.size(74.dp).clip(RoundedCornerShape(12.dp)))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(l.name, fontWeight = FontWeight.SemiBold, maxLines = 2, color = Ink)
-                                Text("${l.unitLabel} · ${money(l.unitPrice)}", color = Muted, fontSize = 12.sp)
-                                if (!l.available) Text("غير متوفر حالياً، احذفه للمتابعة", color = Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    QtyStepper(l.qty, "", onMinus = { vm.setQty(l.unitId, l.qty - l.step) }, onPlus = { vm.setQty(l.unitId, l.qty + l.step) },
-                                        canMinus = l.qty - l.step >= l.minQty - 1e-9, canPlus = l.available && l.qty + l.step <= l.maxQty + 1e-9)
-                                    Spacer(Modifier.weight(1f))
-                                    Text(money(l.total), fontWeight = FontWeight.ExtraBold, color = Navy)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(28.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Img(l.imageUrl, Modifier.size(82.dp).clip(RoundedCornerShape(12.dp)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(l.name, fontWeight = FontWeight.ExtraBold, maxLines = 2, color = Ink, lineHeight = 21.sp)
+                                    Text("${l.unitLabel} · ${money(l.unitPrice)}", color = Muted, fontSize = 13.sp)
+                                    if (!l.available) Text("غير متوفر حالياً، احذفه للمتابعة", color = Danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                IconButton(onClick = { vm.remove(l.unitId) }) {
+                                    Icon(Icons.Filled.Delete, "حذف المنتج من السلة", tint = Danger, modifier = Modifier.size(27.dp))
                                 }
                             }
-                            IconButton(onClick = { vm.remove(l.unitId) }) { Icon(Icons.Filled.Delete, "حذف", tint = Danger) }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(money(l.total), fontWeight = FontWeight.ExtraBold, color = Navy, fontSize = 17.sp)
+                                QtyStepper(l.qty, "", onMinus = { vm.setQty(l.unitId, l.qty - l.step) }, onPlus = { vm.setQty(l.unitId, l.qty + l.step) },
+                                    canMinus = l.qty - l.step >= l.minQty - 1e-9, canPlus = l.available && l.qty + l.step <= l.maxQty + 1e-9)
+                            }
                         }
                     }
                 }

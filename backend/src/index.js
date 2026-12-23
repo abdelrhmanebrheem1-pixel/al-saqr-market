@@ -102,7 +102,7 @@ function shapeProduct(p, units, admin = false) {
   const act = offerActive(p);
   const pct = act ? p.discount_percent : 0;
   const us = units.filter((u) => u.product_id === p.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id).map((u) => ({
-    id: u.id, label: u.label, kind: u.kind, factor: u.factor, step: u.step, min_qty: u.min_qty,
+    id: u.id, label: u.label, kind: u.kind, factor: u.kind === 'kg' ? 1 : u.factor, step: u.kind === 'kg' ? 0.125 : u.step, min_qty: u.kind === 'kg' ? 0.125 : u.min_qty,
     price: money(effPrice(u.price_cents, pct)), old_price: pct ? money(u.price_cents) : null,
     max_qty: u.kind === 'kg' ? ([0.125, 0.25, 0.5, 1].filter((w) => w <= p.stock + 1e-9).pop() || 0) : Math.floor((p.stock / u.factor) / u.step) * u.step,
     ...(admin ? { base_price: money(u.price_cents) } : {}),

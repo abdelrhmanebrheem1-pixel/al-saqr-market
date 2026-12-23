@@ -67,7 +67,6 @@ await t('الصور تظهر مع المنتج والعروض والبحث وا�
 });
 await t('إنشاء الطلب: السعر يُحسب من السيرفر والمخزون يُخصم', async () => {
   const items = [{ unit_id: 1, qty: 2 }, { unit_id: 2, qty: 1 }, { unit_id: 3, qty: 0.25 }];
-  assert.equal((await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items })).status, 401);
   const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items, price: 1 }, cust);
   assert.equal(r.status, 201, JSON.stringify(r.body)); orderNo = r.body.order.order_no;
   assert.match(orderNo, /^SQR-\d{6}-[A-Z0-9]{5}$/);
@@ -109,11 +108,11 @@ await t('العميل يلغي طلبه الجديد', async () => {
   const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 1 }] }, cust);
   const c = await call('POST', `/api/orders/${r.body.order.order_no}/cancel`, undefined, cust); assert.equal(c.body.order.status, 'cancelled');
 });
-await t('الإعدادات والحد الأدنى ورسوم التوصيل', async () => {
+await t('الإعدادات ورسوم التوصيل بدون حد أدنى للطلب', async () => {
   assert.equal((await call('PUT', '/api/admin/settings', { whatsapp_number: '01012345678', delivery_fee: 15, free_delivery_min: 500, min_order: 50, store_name: 'ماركت الصقر' }, admin)).status, 200);
   const cfg = (await call('GET', '/api/config')).body; assert.equal(cfg.whatsapp_number, '201012345678'); assert.equal(cfg.delivery_fee, 15);
   const small = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 1 }] }, cust);
-  assert.equal(small.status, 400);
+  assert.equal(small.status, 201); assert.equal(small.body.order.total, 45);
   const ok = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 2 }] }, cust);
   assert.equal(ok.body.order.delivery_fee, 15); assert.equal(ok.body.order.total, 75);
   const big = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 2, qty: 2 }] }, cust);

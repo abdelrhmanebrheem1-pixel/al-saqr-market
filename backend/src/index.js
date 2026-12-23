@@ -198,6 +198,7 @@ async function createOrder(request, env) {
   for (const r of reqs) {
     const u = byId.get(r.unit_id);
     if (!u || !u.pactive || !u.cactive) throw new HttpError(409, 'أحد المنتجات لم يعد متاحاً، حدّث السلة');
+    if (u.kind === 'kg' && ![0.125, 0.25, 0.5, 1].some((w) => Math.abs(r.qty - w) < 1e-9)) throw new HttpError(400, 'اختر وزنًا من الأوزان المتاحة فقط: ١٢٥ أو ٢٥٠ أو ٥٠٠ أو ١٠٠٠ جرام');
     if (r.qty < u.min_qty - 1e-9) throw new HttpError(400, `أقل كمية لـ ${u.pname} هي ${u.min_qty}`);
     const steps = r.qty / u.step;
     if (Math.abs(steps - Math.round(steps)) > 1e-6) throw new HttpError(400, `كمية غير صحيحة للمنتج ${u.pname}`);

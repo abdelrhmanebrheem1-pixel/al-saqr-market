@@ -66,19 +66,20 @@ await t('الصور تظهر مع المنتج والعروض والبحث وا�
   assert.equal((await call('GET', '/api/products?limit=2&page=2')).body.items.length, 1);
 });
 await t('إنشاء الطلب: السعر يُحسب من السيرفر والمخزون يُخصم', async () => {
-  const items = [{ unit_id: 1, qty: 2 }, { unit_id: 2, qty: 1 }, { unit_id: 3, qty: 1.5 }];
+  const items = [{ unit_id: 1, qty: 2 }, { unit_id: 2, qty: 1 }, { unit_id: 3, qty: 0.25 }];
   assert.equal((await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items })).status, 401);
   const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items, price: 1 }, cust);
   assert.equal(r.status, 201, JSON.stringify(r.body)); orderNo = r.body.order.order_no;
   assert.match(orderNo, /^SQR-\d{6}-[A-Z0-9]{5}$/);
-  assert.equal(r.body.order.subtotal, 2 * 30 + 340 + 1.5 * 20);
+  assert.equal(r.body.order.subtotal, 2 * 30 + 340 + 0.25 * 20);
   const p = await call('GET', '/api/admin/products/' + pid1, undefined, admin);
   assert.equal(p.body.product.stock, 100 - 2 - 12);
 });
 await t('رفض كميات غير صحيحة وخطوة الوزن', async () => {
   const bad = (items) => call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items }, cust);
   assert.equal((await bad([{ unit_id: 3, qty: 0.3 }])).status, 400);
-  assert.equal((await bad([{ unit_id: 3, qty: 0.25 }])).status, 400);
+  assert.equal((await bad([{ unit_id: 3, qty: 0.025 }])).status, 400);
+  assert.equal((await bad([{ unit_id: 3, qty: 1.5 }])).status, 400);
   assert.equal((await bad([{ unit_id: 1, qty: -1 }])).status, 400);
   assert.equal((await bad([{ unit_id: 999, qty: 1 }])).status, 409);
   assert.equal((await bad([])).status, 400);

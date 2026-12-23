@@ -84,10 +84,18 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
 
 @Composable
 fun QtyStepper(qty: Double, unit: String, onMinus: () -> Unit, onPlus: () -> Unit, canMinus: Boolean = true, canPlus: Boolean = true) {
-    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Line, RoundedCornerShape(12.dp)), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPlus, enabled = canPlus, modifier = Modifier.size(38.dp)) { Icon(Icons.Filled.Add, "زيادة", tint = Navy) }
-        Text("${qtyText(qty)} $unit", modifier = Modifier.widthIn(min = 56.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, maxLines = 1)
-        IconButton(onClick = onMinus, enabled = canMinus, modifier = Modifier.size(38.dp)) { Icon(Icons.Filled.Remove, "إنقاص", tint = Navy) }
+    Row(
+        modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFFF7F7F7)).padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        FilledIconButton(onClick = onPlus, enabled = canPlus, modifier = Modifier.size(42.dp), shape = RoundedCornerShape(11.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF202020), contentColor = Color.White, disabledContainerColor = Color(0xFFBDBDBD), disabledContentColor = Color.White)
+        ) { Icon(Icons.Filled.Add, "زيادة الكمية") }
+        Text(qtyText(qty), modifier = Modifier.widthIn(min = 24.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, color = Ink, fontSize = 16.sp, maxLines = 1)
+        FilledIconButton(onClick = onMinus, enabled = canMinus, modifier = Modifier.size(42.dp), shape = RoundedCornerShape(11.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF202020), contentColor = Color.White, disabledContainerColor = Color(0xFFBDBDBD), disabledContentColor = Color.White)
+        ) { Icon(Icons.Filled.Remove, "تقليل الكمية") }
     }
 }
 

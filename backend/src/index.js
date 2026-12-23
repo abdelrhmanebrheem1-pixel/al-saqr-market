@@ -20,6 +20,31 @@ async function getSettings(env) {
   return Object.fromEntries(rows.map((r) => [r.key, r.value]));
 }
 
+async function getDeliveryZones(env, includeInactive = true) {
+  const s = await getSettings(env);
+  let zones = [];
+  try { zones = JSON.parse(s.delivery_zones || '[]'); } catch { zones = []; }
+  return Array.isArray(zones) ? zones.filter((z) => z && z.id && String(z.name || '').trim() && (includeInactive || z.active)).map((z) => ({ id: String(z.id), name: String(z.name), fee_cents: Math.max(0, int(z.fee_cents)), active: !!z.active })) : [];
+}
+
+async function saveDeliveryZones(request, env) {
+  const b = await readJson(request);
+  if (!Array.isArray(b.zones) || b.zones.length > 100) throw new HttpError(400, 'قائمة المناطق غير صحيحة');
+  const seen = new Set();
+  const zones = b.zones.map((z) => {
+    const name = str(z.name, 80).trim();
+    const id = str(z.id, 40) || randomHex(6);
+    if (!name) throw new HttpError(400, 'اسم كل منطقة مطلوب');
+    if (seen.has(id)) throw new HttpError(400, 'يوجد تكرار في معرف المنطقة');
+    seen.add(id);
+    const fee_cents = toCents(z.fee);
+    if (fee_cents < 0) throw new HttpError(400, 'سعر التوصيل غير صحيح');
+    return { id, name, fee_cents, active: bool01(z.active) === 1 };
+  });
+  await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('delivery_zones', JSON.stringify(zones)).run();
+  return json({ ok: true, items: zones.map((z) => ({ ...z, fee: money(z.fee_cents / 100) })) });
+}
+
 // ---------- المصادقة ----------
 async function authUser(request, env) {
   const h = request.headers.get('authorization') || '';
@@ -157,7 +182,7 @@ async function publicConfig(env) {
     store_name: s.store_name, tagline: s.store_tagline, about: s.about, logo_url: imgUrl(s.logo_image_id),
     hero: { title: s.hero_title, subtitle: s.hero_subtitle, image_url: imgUrl(s.hero_image_id) },
     whatsapp_number: s.whatsapp_number || DEFAULT_WHATSAPP_NUMBER, phone: s.phone, address: s.address, delivery_note: s.delivery_note,
-    delivery_fee: money(+s.delivery_fee_cents || 0), free_delivery_min: money(+s.free_delivery_min_cents || 0), min_order: money(+s.min_order_cents || 0),
+    delivery_fee: money(+s.delivery_fee_cents || 0), free_delivery_min: money(+s.free_delivery_min_cents || 0), min_order: money(Math.max(30000, +s.min_order_cents || 0)),
     banners: banners.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, image_url: imgUrl(b.image_id), category_id: b.category_id })),
   });
 }
@@ -235,15 +260,20 @@ async function createOrder(request, env) {
     if (p.stock + 1e-9 < q) throw new HttpError(409, `الكمية المتاحة من ${p.pname} غير كافية`);
   }
   const s = await getSettings(env);
-  const feeBase = +s.delivery_fee_cents || 0, freeMin = +s.free_delivery_min_cents || 0;
-  const fee = freeMin > 0 && subtotal >= freeMin ? 0 : feeBase, total = subtotal + fee;
+  const minOrderCents = Math.max(30000, +s.min_order_cents || 0);
+  if (subtotal < minOrderCents) throw new HttpError(400, `الحد الأدنى للطلب ${money(minOrderCents)} جنيه قبل إضافة التوصيل`);
+  const zoneId = str(b.delivery_zone_id, 40);
+  const zone = (await getDeliveryZones(env, false)).find((z) => z.id === zoneId);
+  if (!zone) throw new HttpError(400, 'اختر منطقة التوصيل من الاختيارات المتاحة');
+  const addressWithZone = `المنطقة: ${zone.name} — ${address}`;
+  const fee = zone.fee_cents, total = subtotal + fee;
 
   for (let attempt = 0; attempt < 4; attempt++) {
     const orderNo = genOrderNo();
     const stmts = [];
     // قيد CHECK(stock >= 0) يُلغي الدفعة كاملة (transaction) إذا نفد المخزون بسبب طلب متزامن
     for (const [pid, q] of need) stmts.push(env.DB.prepare('UPDATE products SET stock = stock - ?, updated_at = datetime(\'now\') WHERE id = ?').bind(q, pid));
-    stmts.push(env.DB.prepare('INSERT INTO orders (order_no, user_id, customer_name, phone, address, notes, subtotal_cents, delivery_fee_cents, total_cents) VALUES (?,?,?,?,?,?,?,?,?)').bind(orderNo, user.id, name, phone, address, notes, subtotal, fee, total));
+    stmts.push(env.DB.prepare('INSERT INTO orders (order_no, user_id, customer_name, phone, address, notes, subtotal_cents, delivery_fee_cents, total_cents) VALUES (?,?,?,?,?,?,?,?,?)').bind(orderNo, user.id, name, phone, addressWithZone, notes, subtotal, fee, total));
     for (const l of lines) stmts.push(env.DB.prepare('INSERT INTO order_items (order_id, product_id, name, unit_label, qty, base_qty, unit_price_cents, line_total_cents) VALUES ((SELECT id FROM orders WHERE order_no = ?),?,?,?,?,?,?,?)').bind(orderNo, l.u.product_id, l.u.pname, l.u.label, l.qty, l.baseQty, l.price, l.line));
     stmts.push(env.DB.prepare("INSERT INTO order_status_history (order_id, status) VALUES ((SELECT id FROM orders WHERE order_no = ?), 'new')").bind(orderNo));
     try {
@@ -468,7 +498,7 @@ async function saveSettings(request, env) {
 async function adminSettings(env) {
   const s = await getSettings(env);
   const out = { ...s };
-  for (const [k, col] of Object.entries(SETTING_MONEY)) { out[k] = money(+s[col] || 0); delete out[col]; }
+  for (const [k, col] of Object.entries(SETTING_MONEY)) { out[k] = k === 'min_order' ? money(Math.max(30000, +s[col] || 0)) : money(+s[col] || 0); delete out[col]; }
   out.logo_url = imgUrl(s.logo_image_id); out.hero_image_url = imgUrl(s.hero_image_id);
   return json(out);
 }
@@ -517,6 +547,7 @@ async function route(request, env, url) {
   let r;
   if (m === 'GET' && p === '/api/health') return json({ ok: true });
   if (m === 'GET' && p === '/api/config') return publicConfig(env);
+  if (m === 'GET' && p === '/api/delivery-zones') return json({ items: (await getDeliveryZones(env, false)).map((z) => ({ id: z.id, name: z.name, fee: money(z.fee_cents) })) });
   if (m === 'GET' && p === '/api/categories') {
     const rows = await all(env, 'SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.active=1) products_count FROM categories c WHERE c.active=1 ORDER BY sort_order, id');
     return json({ items: rows.map(catOut) });
@@ -561,6 +592,8 @@ async function route(request, env, url) {
     }
     if (m === 'GET' && a === 'settings') return adminSettings(env);
     if (m === 'PUT' && a === 'settings') return saveSettings(request, env);
+    if (m === 'GET' && a === 'delivery-zones') return json({ items: (await getDeliveryZones(env)).map((z) => ({ id: z.id, name: z.name, fee: money(z.fee_cents), active: z.active })) });
+    if (m === 'PUT' && a === 'delivery-zones') return saveDeliveryZones(request, env);
     if (m === 'GET' && a === 'orders') return adminOrders(env, url);
     if ((r = a.match(/^orders\/([A-Z0-9-]+)$/)) && m === 'GET') {
       const o = await one(env, 'SELECT * FROM orders WHERE order_no = ?', r[1]); if (!o) throw new HttpError(404, 'الطلب غير موجود');

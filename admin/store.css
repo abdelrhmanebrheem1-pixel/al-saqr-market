@@ -12,3 +12,6 @@ body{background:var(--cream)}.top{box-shadow:0 4px 22px #321b1010;border-bottom:
 
 /* Selected product quantity and add-more indicator */
 .selected-info{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0 7px;padding:8px 9px;border:1px solid #b9dfc8;border-radius:9px;background:#eaf7ef;color:#176b43;font-size:11px}.selected-info span{font-weight:900}.selected-info b{font-size:11px;white-space:nowrap}.add.added{background:#176b43!important;color:#fff!important;border:2px solid #0f5736;box-shadow:0 4px 12px #176b4330;font-weight:900}
+
+/* Product card quantity controls */
+.product-qty{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 10px}.product-qty button{width:34px;height:32px;border:0;border-radius:9px;background:var(--green);color:#fff;font:900 20px Cairo;cursor:pointer}.product-qty strong{min-width:24px;text-align:center;font-size:15px;color:var(--green)}.product-qty button:active{transform:scale(.94)}

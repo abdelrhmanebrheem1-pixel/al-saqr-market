@@ -104,7 +104,7 @@ function shapeProduct(p, units, admin = false) {
   const us = units.filter((u) => u.product_id === p.id).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id).map((u) => ({
     id: u.id, label: u.label, kind: u.kind, factor: u.factor, step: u.step, min_qty: u.min_qty,
     price: money(effPrice(u.price_cents, pct)), old_price: pct ? money(u.price_cents) : null,
-    max_qty: Math.floor((p.stock / u.factor) / u.step) * u.step,
+    max_qty: u.kind === 'kg' ? ([0.125, 0.25, 0.5, 1].filter((w) => w <= (p.stock / u.factor) + 1e-9).pop() || 0) : Math.floor((p.stock / u.factor) / u.step) * u.step,
     ...(admin ? { base_price: money(u.price_cents) } : {}),
   }));
   const first = us[0];
@@ -198,15 +198,18 @@ async function createOrder(request, env) {
   for (const r of reqs) {
     const u = byId.get(r.unit_id);
     if (!u || !u.pactive || !u.cactive) throw new HttpError(409, 'أحد المنتجات لم يعد متاحاً، حدّث السلة');
-    if (u.kind === 'kg' && ![0.125, 0.25, 0.5, 1].some((w) => Math.abs(r.qty - w) < 1e-9)) throw new HttpError(400, 'اختر وزنًا من الأوزان المتاحة فقط: ١٢٥ أو ٢٥٠ أو ٥٠٠ أو ١٠٠٠ جرام');
-    if (r.qty < u.min_qty - 1e-9) throw new HttpError(400, `أقل كمية لـ ${u.pname} هي ${u.min_qty}`);
-    const steps = r.qty / u.step;
-    if (Math.abs(steps - Math.round(steps)) > 1e-6) throw new HttpError(400, `كمية غير صحيحة للمنتج ${u.pname}`);
-    const qty = Math.round(steps) * u.step;
+    const isWeight = u.kind === 'kg';
+    if (isWeight && ![0.125, 0.25, 0.5, 1].some((w) => Math.abs(r.qty - w) < 1e-9)) throw new HttpError(400, 'اختر وزنًا من الأوزان المتاحة فقط: ١٢٥ أو ٢٥٠ أو ٥٠٠ أو ١٠٠٠ جرام');
+    if (!isWeight && r.qty < u.min_qty - 1e-9) throw new HttpError(400, `أقل كمية لـ ${u.pname} هي ${u.min_qty}`);
+    if (!isWeight) {
+      const steps = r.qty / u.step;
+      if (Math.abs(steps - Math.round(steps)) > 1e-6) throw new HttpError(400, `كمية غير صحيحة للمنتج ${u.pname}`);
+    }
+    const qty = isWeight ? r.qty : Math.round(r.qty / u.step) * u.step;
     const price = effPrice(u.price_cents, offerActive(u) ? u.discount_percent : 0);
     const line = Math.round(qty * price);
     subtotal += line;
-    const baseQty = qty * u.factor;
+    const baseQty = u.kind === 'kg' ? qty : qty * u.factor;
     need.set(u.product_id, (need.get(u.product_id) || 0) + baseQty);
     lines.push({ u, qty, price, line, baseQty });
   }
@@ -340,7 +343,7 @@ async function parseProduct(env, b) {
   if (!Array.isArray(b.units) || !b.units.length || b.units.length > 8) throw new HttpError(400, 'أضف وحدة بيع واحدة على الأقل');
   const units = b.units.map((u) => {
     const label = str(u.label, 40), kind = u.kind;
-    const factor = Number(u.factor || 1), step = Number(u.step || 1), min_qty = Number(u.min_qty || step);
+    const factor = kind === 'kg' ? 1 : Number(u.factor || 1), step = kind === 'kg' ? 0.125 : Number(u.step || 1), min_qty = kind === 'kg' ? 0.125 : Number(u.min_qty || step);
     if (!label || !KINDS.includes(kind) || !(factor > 0) || !(step > 0) || !(min_qty > 0)) throw new HttpError(400, 'بيانات وحدة البيع غير صحيحة');
     return { label, kind, factor, step, min_qty, price_cents: toCents(u.price), id: int(u.id, 0) };
   });

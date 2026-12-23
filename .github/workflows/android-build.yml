@@ -37,12 +37,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=4 :app:assembleDebug :app:bundleRelease
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=4 :app:assembleDebug :app:assembleRelease :app:bundleRelease
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:
           name: abu-islam-market-android-release
           path: |
             android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error

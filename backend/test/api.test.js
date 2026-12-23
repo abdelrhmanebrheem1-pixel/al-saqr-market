@@ -52,7 +52,7 @@ await t('إضافة منتجات بوحدات متعددة وخصم', async () =
   assert.equal(p1.status, 201); pid1 = p1.body.product.id;
   const p2 = await call('POST', '/api/admin/products', { name: 'طماطم', category_id: 1, base_unit: 'kg', stock: 10, discount_percent: 20, units: [{ label: 'كيلو', kind: 'kg', factor: 1, price: 25, step: 0.25, min_qty: 0.5 }] }, admin);
   pid2 = p2.body.product.id; assert.equal(p2.body.product.units[0].price, 20); assert.equal(p2.body.product.units[0].old_price, 25);
-  const p3 = await call('POST', '/api/admin/products', { name: 'زيت', category_id: 8, stock: 3, units: [{ label: 'زجاجة', kind: 'piece', price: 90 }] }, admin);
+  const p3 = await call('POST', '/api/admin/products', { name: 'زيت', category_id: 8, stock: 3, units: [{ label: 'زجاجة', kind: 'piece', price: 200 }] }, admin);
   pid3 = p3.body.product.id;
   assert.equal((await call('POST', '/api/admin/products', { name: 'س', category_id: 99, stock: 1, units: [] }, admin)).status, 400);
 });
@@ -93,7 +93,7 @@ await t('رفض كميات غير صحيحة وخطوة الوزن', async () =>
 });
 await t('منع تجاوز المخزون في الطلبات المتزامنة', async () => {
   // المنتج 3 مخزونه 3 – 6 طلبات متزامنة كل منها قطعتان => 1 فقط ينجح
-  const mk = () => call('POST', '/api/orders', { name: 'سارة', phone: '01222222222', address: 'شارع الجمهورية 10', delivery_zone_id: 'z1', items: [{ unit_id: 4, qty: 2 }, { unit_id: 2, qty: 1 }] }, cust2);
+  const mk = () => call('POST', '/api/orders', { name: 'سارة', phone: '01222222222', address: 'شارع الجمهورية 10', delivery_zone_id: 'z1', items: [{ unit_id: 4, qty: 2 }] }, cust2);
   const rs = await Promise.all(Array.from({ length: 6 }, mk));
   const ok = rs.filter((r) => r.status === 201).length, conflict = rs.filter((r) => r.status === 409).length;
   assert.equal(ok, 1); assert.equal(conflict, 5);

@@ -65,17 +65,25 @@ await t('الصور تظهر مع المنتج والعروض والبحث وا�
   const pg = await call('GET', '/api/products?limit=2&page=1'); assert.equal(pg.body.items.length, 2); assert.equal(pg.body.has_more, true);
   assert.equal((await call('GET', '/api/products?limit=2&page=2')).body.items.length, 1);
 });
+await t('إدارة مناطق التوصيل للعميل والمدير', async () => {
+  const saved = await call('PUT', '/api/admin/delivery-zones', { zones: [{ id: 'z1', name: 'وسط البلد', fee: 12.5, active: true }, { id: 'z2', name: 'منطقة متوقفة', fee: 20, active: false }] }, admin);
+  assert.equal(saved.status, 200);
+  assert.equal((await call('GET', '/api/delivery-zones')).body.items.length, 1);
+  assert.equal((await call('GET', '/api/admin/delivery-zones', undefined, admin)).body.items.length, 2);
+});
 await t('إنشاء الطلب: السعر يُحسب من السيرفر والمخزون يُخصم', async () => {
   const items = [{ unit_id: 1, qty: 2 }, { unit_id: 2, qty: 1 }, { unit_id: 3, qty: 0.25 }];
-  const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items, price: 1 }, cust);
+  const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', delivery_zone_id: 'z1', items, price: 1 }, cust);
   assert.equal(r.status, 201, JSON.stringify(r.body)); orderNo = r.body.order.order_no;
   assert.match(orderNo, /^SQR-\d{6}-[A-Z0-9]{5}$/);
   assert.equal(r.body.order.subtotal, 2 * 30 + 340 + 0.25 * 20);
+  assert.equal(r.body.order.delivery_fee, 12.5); assert.equal(r.body.order.total, 417.5);
+  assert.match(r.body.order.address, /وسط البلد/);
   const p = await call('GET', '/api/admin/products/' + pid1, undefined, admin);
   assert.equal(p.body.product.stock, 100 - 2 - 12);
 });
 await t('رفض كميات غير صحيحة وخطوة الوزن', async () => {
-  const bad = (items) => call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items }, cust);
+  const bad = (items) => call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', delivery_zone_id: 'z1', items }, cust);
   assert.equal((await bad([{ unit_id: 3, qty: 0.3 }])).status, 400);
   assert.equal((await bad([{ unit_id: 3, qty: 0.025 }])).status, 400);
   assert.equal((await bad([{ unit_id: 3, qty: 1.5 }])).status, 400);
@@ -85,7 +93,7 @@ await t('رفض كميات غير صحيحة وخطوة الوزن', async () =>
 });
 await t('منع تجاوز المخزون في الطلبات المتزامنة', async () => {
   // المنتج 3 مخزونه 3 – 6 طلبات متزامنة كل منها قطعتان => 1 فقط ينجح
-  const mk = () => call('POST', '/api/orders', { name: 'سارة', phone: '01222222222', address: 'شارع الجمهورية 10', items: [{ unit_id: 4, qty: 2 }] }, cust2);
+  const mk = () => call('POST', '/api/orders', { name: 'سارة', phone: '01222222222', address: 'شارع الجمهورية 10', delivery_zone_id: 'z1', items: [{ unit_id: 4, qty: 2 }, { unit_id: 2, qty: 1 }] }, cust2);
   const rs = await Promise.all(Array.from({ length: 6 }, mk));
   const ok = rs.filter((r) => r.status === 201).length, conflict = rs.filter((r) => r.status === 409).length;
   assert.equal(ok, 1); assert.equal(conflict, 5);
@@ -105,18 +113,18 @@ await t('تحديث الحالة وإلغاء الطلب يُرجع المخزو
   assert.equal((await call('PUT', `/api/admin/orders/${orderNo}/status`, { status: 'new' }, admin)).status, 409);
 });
 await t('العميل يلغي طلبه الجديد', async () => {
-  const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 1 }] }, cust);
+  const r = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', delivery_zone_id: 'z1', items: [{ unit_id: 2, qty: 1 }] }, cust);
   const c = await call('POST', `/api/orders/${r.body.order.order_no}/cancel`, undefined, cust); assert.equal(c.body.order.status, 'cancelled');
 });
-await t('الإعدادات ورسوم التوصيل بدون حد أدنى للطلب', async () => {
-  assert.equal((await call('PUT', '/api/admin/settings', { whatsapp_number: '01012345678', delivery_fee: 15, free_delivery_min: 500, min_order: 50, store_name: 'ماركت الصقر' }, admin)).status, 200);
-  const cfg = (await call('GET', '/api/config')).body; assert.equal(cfg.whatsapp_number, '201012345678'); assert.equal(cfg.delivery_fee, 15);
-  const small = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 1 }] }, cust);
-  assert.equal(small.status, 201); assert.equal(small.body.order.total, 45);
-  const ok = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 1, qty: 2 }] }, cust);
-  assert.equal(ok.body.order.delivery_fee, 15); assert.equal(ok.body.order.total, 75);
-  const big = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 2, qty: 2 }] }, cust);
-  assert.equal(big.body.order.delivery_fee, 0);
+await t('الحد الأدنى 300 جنيه ورسوم المنطقة تضاف للطلب', async () => {
+  assert.equal((await call('PUT', '/api/admin/settings', { whatsapp_number: '01012345678', min_order: 300, store_name: 'ماركت أبو إسلام' }, admin)).status, 200);
+  const cfg = (await call('GET', '/api/config')).body; assert.equal(cfg.whatsapp_number, '201012345678'); assert.equal(cfg.min_order, 300);
+  const small = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', delivery_zone_id: 'z1', items: [{ unit_id: 1, qty: 1 }] }, cust);
+  assert.equal(small.status, 400); assert.match(small.body.error, /300/);
+  const ok = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', delivery_zone_id: 'z1', items: [{ unit_id: 2, qty: 1 }] }, cust);
+  assert.equal(ok.status, 201); assert.equal(ok.body.order.delivery_fee, 12.5); assert.equal(ok.body.order.total, 352.5);
+  const missingZone = await call('POST', '/api/orders', { name: 'أحمد', phone: '01111111111', address: 'شارع التحرير 5', items: [{ unit_id: 2, qty: 1 }] }, cust);
+  assert.equal(missingZone.status, 400);
 });
 await t('بانر، قسم، شعار، إحصائيات وتقارير وعملاء', async () => {
   const b = await call('POST', '/api/admin/banners', { title: 'عرض', image_id: globalThis.imgId }, admin); assert.equal(b.status, 201);

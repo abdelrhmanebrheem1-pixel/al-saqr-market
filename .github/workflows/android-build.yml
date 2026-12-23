@@ -37,7 +37,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=3 :app:assembleDebug :app:bundleRelease
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=4 :app:assembleDebug :app:bundleRelease
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:

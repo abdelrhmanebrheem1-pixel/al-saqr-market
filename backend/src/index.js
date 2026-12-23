@@ -42,7 +42,7 @@ async function saveDeliveryZones(request, env) {
     return { id, name, fee_cents, active: bool01(z.active) === 1 };
   });
   await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind('delivery_zones', JSON.stringify(zones)).run();
-  return json({ ok: true, items: zones.map((z) => ({ ...z, fee: money(z.fee_cents / 100) })) });
+  return json({ ok: true, items: zones.map((z) => ({ ...z, fee: money(z.fee_cents) })) });
 }
 
 // ---------- المصادقة ----------

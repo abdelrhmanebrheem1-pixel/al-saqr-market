@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,8 +38,8 @@ private const val STORE_URL = "https://al-saqr-market.mafiareal6.workers.dev/"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(11, 27, 51)
-        window.navigationBarColor = android.graphics.Color.rgb(11, 27, 51)
+        window.statusBarColor = android.graphics.Color.rgb(169, 25, 39)
+        window.navigationBarColor = android.graphics.Color.rgb(169, 25, 39)
         setContent { SaqrTheme { StorefrontApp() } }
     }
 }
@@ -126,9 +129,12 @@ private fun StorefrontApp() {
         if (!pageReady || progress < 100) {
             Box(Modifier.fillMaxSize().background(Navy), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(104.dp).background(Gold, RoundedCornerShape(26.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.ShoppingCart, contentDescription = "ماركت أبو إسلام", tint = Navy, modifier = Modifier.size(58.dp))
-                    }
+                    Image(
+                        painter = painterResource(id = R.mipmap.ic_launcher),
+                        contentDescription = "أيقونة ماركت أبو إسلام",
+                        modifier = Modifier.size(112.dp),
+                        contentScale = ContentScale.Fit
+                    )
                     Spacer(Modifier.height(18.dp))
                     Text("ماركت أبو إسلام", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
                     Text("ABU ISLAM MARKET", color = GoldLight, fontSize = 12.sp, letterSpacing = 2.sp)

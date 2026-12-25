@@ -15,8 +15,8 @@ android {
         applicationId = "com.alsaqr.market"
         minSdk = 24
         targetSdk = 36
-        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 5
-        versionName = "1.0.4"
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toInt() ?: 6
+        versionName = "1.0.5"
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.trimEnd('/')}\"")
     }
 

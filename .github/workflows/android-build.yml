@@ -29,6 +29,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/signing"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/upload.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/signing/upload.jks" >> "$GITHUB_ENV"
+      - name: Install Abu Islam Market launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/mipmap-nodpi
+          base64 --decode android/app/icon-base64.txt > android/app/src/main/res/mipmap-nodpi/ic_launcher.webp
+          test -s android/app/src/main/res/mipmap-nodpi/ic_launcher.webp
       - name: Build APK and signed AAB
         working-directory: android
         env:
@@ -37,7 +42,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=5 :app:assembleDebug :app:assembleRelease :app:bundleRelease
+          gradle --no-daemon -PAPI_BASE_URL="$API_BASE_URL" -PVERSION_CODE=6 :app:assembleDebug :app:assembleRelease :app:bundleRelease
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
         with:

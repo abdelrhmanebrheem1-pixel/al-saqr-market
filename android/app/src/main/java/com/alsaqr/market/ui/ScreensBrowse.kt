@@ -4,6 +4,7 @@ package com.alsaqr.market.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -95,6 +96,14 @@ fun HomeScreen(vm: AppViewModel, onSearch: (String) -> Unit, onCategory: (Int) -
                 Spacer(Modifier.height(12.dp))
                 SearchField(q, { q = it }, "ابحث عن منتج…") { onSearch(q) }
             }
+        }
+        item {
+            Text(
+                "🔥 عروض وخصومات ماركت أبو إسلام · أسعار مميزة وتخفيضات على منتجات مختارة · تابع أحدث العروض أولاً بأول 🔥",
+                modifier = Modifier.fillMaxWidth().background(Gold).basicMarquee(iterations = Int.MAX_VALUE)
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1
+            )
         }
         item { Hero(c, cats, onCategory, onAll) }
         item { SectionTitle("الأقسام", action = "عرض الكل", onAction = onAll) }

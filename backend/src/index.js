@@ -122,7 +122,7 @@ function offerActive(p) {
   if (Number(p.discount_percent) <= 0) return false;
   if (!p.offer_ends_at) return true;
   const raw = String(p.offer_ends_at).trim();
-  const hasZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(raw);
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
   const end = Date.parse(hasZone ? raw : raw.replace(' ', 'T') + 'Z');
   return Number.isFinite(end) && end > Date.now();
 }

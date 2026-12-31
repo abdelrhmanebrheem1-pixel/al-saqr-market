@@ -119,7 +119,12 @@ async function setupAdmin(request, env) {
 
 // ---------- المنتجات (بيع عادي للأفراد فقط) ----------
 function offerActive(p) {
-  return p.discount_percent > 0 && (!p.offer_ends_at || p.offer_ends_at > new Date().toISOString().slice(0, 19).replace('T', ' '));
+  if (Number(p.discount_percent) <= 0) return false;
+  if (!p.offer_ends_at) return true;
+  const raw = String(p.offer_ends_at).trim();
+  const hasZone = /(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(raw);
+  const end = Date.parse(hasZone ? raw : raw.replace(' ', 'T') + 'Z');
+  return Number.isFinite(end) && end > Date.now();
 }
 const effPrice = (cents, pct) => Math.round((cents * (100 - pct)) / 100);
 

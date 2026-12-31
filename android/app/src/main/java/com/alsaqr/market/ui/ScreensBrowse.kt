@@ -99,7 +99,7 @@ fun HomeScreen(vm: AppViewModel, onSearch: (String) -> Unit, onCategory: (Int) -
         }
         item {
             Text(
-                "🔥 عروض وخصومات ماركت أبو إسلام · أسعار مميزة وتخفيضات على منتجات مختارة · تابع أحدث العروض أولاً بأول 🔥",
+                c.tickerText.ifBlank { "🔥 عروض وخصومات ماركت أبو إسلام · أسعار مميزة وتخفيضات على منتجات مختارة · تابع أحدث العروض أولاً بأول 🔥" },
                 modifier = Modifier.fillMaxWidth().background(Gold).basicMarquee(iterations = Int.MAX_VALUE)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1

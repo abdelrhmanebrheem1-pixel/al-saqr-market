@@ -36,7 +36,7 @@ data class StoreConfig(
     val storeName: String, val tagline: String, val about: String, val logoUrl: String?,
     val heroTitle: String, val heroSubtitle: String, val heroImageUrl: String?,
     val whatsapp: String, val phone: String, val address: String, val deliveryNote: String,
-    val deliveryFee: Double, val freeDeliveryMin: Double, val minOrder: Double, val banners: List<Banner>,
+    val deliveryFee: Double, val freeDeliveryMin: Double, val minOrder: Double, val banners: List<Banner>, val tickerText: String = "",
 ) {
     fun feeFor(subtotal: Double) = if (freeDeliveryMin > 0 && subtotal >= freeDeliveryMin) 0.0 else deliveryFee
 }
@@ -73,7 +73,7 @@ class Parser(private val base: String) {
         val h = o.getJSONObject("hero")
         return StoreConfig(o.optString("store_name"), o.optString("tagline"), o.optString("about"), abs(o.str("logo_url")), h.optString("title"), h.optString("subtitle"), abs(h.str("image_url")),
             o.optString("whatsapp_number"), o.optString("phone"), o.optString("address"), o.optString("delivery_note"), o.optDouble("delivery_fee", 0.0), o.optDouble("free_delivery_min", 0.0), o.optDouble("min_order", 0.0),
-            o.optJSONArray("banners").map { b -> Banner(b.getInt("id"), b.optString("title"), b.optString("subtitle"), abs(b.str("image_url")), if (b.isNull("category_id")) null else b.getInt("category_id")) })
+            o.optJSONArray("banners").map { b -> Banner(b.getInt("id"), b.optString("title"), b.optString("subtitle"), abs(b.str("image_url")), if (b.isNull("category_id")) null else b.getInt("category_id")) }, o.optString("offer_ticker_text"))
     }
     fun order(o: JSONObject) = Order(o.getString("order_no"), o.getString("status"), o.optString("customer_name"), o.optString("phone"), o.optString("address"), o.optString("notes"),
         o.getDouble("subtotal"), o.getDouble("delivery_fee"), o.getDouble("total"), o.optString("created_at"), o.optInt("items_count"),
